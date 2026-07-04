@@ -173,6 +173,57 @@ addCheck('Phase 5 workflow safeguards are present', () => {
     assert(app.includes('requestIdMiddleware'), 'Request ID middleware not registered');
 });
 
+addCheck('Phase 6.1 registration mass-assignment guard is present', () => {
+    const controller = read('backend/src/modules/auth/auth.controller.js');
+    const service = read('backend/src/modules/auth/auth.service.js');
+
+    assert(
+        controller.includes('buildRegistrationPayload'),
+        'Registration controller must build an explicit payload',
+    );
+    assert(
+        !controller.includes('registerUser(req.body)'),
+        'Registration controller must not pass raw req.body',
+    );
+    assert(
+        service.includes("PUBLIC_REGISTRATION_ROLES"),
+        'Public registration role allowlist not found',
+    );
+    assert(
+        service.includes("name: registrationPayload.name") &&
+            service.includes("email: registrationPayload.email") &&
+            service.includes("password: registrationPayload.password") &&
+            service.includes("role: registrationPayload.role") &&
+            service.includes("isActive: true"),
+        'Registration User.create payload must be explicit and server-controlled',
+    );
+    assert(
+        !service.includes('...userData') && !service.includes('...registrationPayload'),
+        'Registration must not spread request-derived objects into User.create',
+    );
+});
+
+addCheck('Phase 6.1 multipart upload limits are present', () => {
+    const uploadMiddleware = read('backend/src/middleware/uploadMiddleware.js');
+    const uploadRoutes = read('backend/src/routes/upload.routes.js');
+
+    [
+        'fileSize: 5 * 1024 * 1024',
+        'files: 1',
+        'fields: 5',
+        'parts: 10',
+        'fieldNameSize: 100',
+        'fieldSize: 10 * 1024',
+    ].forEach((pattern) => {
+        assert(uploadMiddleware.includes(pattern), `Missing upload limit: ${pattern}`);
+    });
+
+    assert(
+        uploadRoutes.includes('handleUploadError'),
+        'Multer errors must be converted to safe API errors',
+    );
+});
+
 let failures = 0;
 
 for (const check of checks) {

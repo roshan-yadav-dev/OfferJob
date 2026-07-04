@@ -1,6 +1,8 @@
 const User = require('../users/user.model');
 const crypto = require('crypto');
 
+const PUBLIC_REGISTRATION_ROLES = new Set(['student', 'recruiter']);
+
 function createAuthError(message, statusCode = 401) {
     const error = new Error(message);
     error.statusCode = statusCode;
@@ -9,20 +11,30 @@ function createAuthError(message, statusCode = 401) {
 
 // Register User
 const registerUser = async (userData) => {
-    const existingUser = await User.findOne({
+    const registrationPayload = {
+        name: userData.name,
         email: userData.email,
+        password: userData.password,
+        role: userData.role || 'student',
+    };
+
+    if (!PUBLIC_REGISTRATION_ROLES.has(registrationPayload.role)) {
+        throw new Error('Invalid registration role');
+    }
+
+    const existingUser = await User.findOne({
+        email: registrationPayload.email,
     });
 
     if (existingUser) {
         throw new Error('User already exists');
     }
 
-    if (userData.role === 'admin') {
-        throw new Error('Invalid registration role');
-    }
-
     const user = await User.create({
-        ...userData,
+        name: registrationPayload.name,
+        email: registrationPayload.email,
+        password: registrationPayload.password,
+        role: registrationPayload.role,
         isActive: true,
     });
 

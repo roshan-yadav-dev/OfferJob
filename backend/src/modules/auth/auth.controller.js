@@ -15,10 +15,19 @@ const {
     sendPasswordResetEmail,
 } = require('../../services/emailService');
 
+function buildRegistrationPayload(body) {
+    return {
+        name: body.name,
+        email: body.email,
+        password: body.password,
+        ...(body.role ? { role: body.role } : {}),
+    };
+}
+
 // Register Controller
 const register = async (req, res) => {
     try {
-        const user = await registerUser(req.body);
+        const user = await registerUser(buildRegistrationPayload(req.body));
 
         const token = generateToken(user._id);
 

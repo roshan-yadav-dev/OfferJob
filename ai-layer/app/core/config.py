@@ -79,9 +79,14 @@ class Settings:
         self.HOST = os.getenv("HOST", "0.0.0.0")
         self.PORT = _get_int_env("PORT", 8000)
         self.DEBUG = _get_bool_env("DEBUG", False)
+        self.ENABLE_API_DOCS = _get_bool_env("ENABLE_API_DOCS", False)
         self.LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
         self.FINE_GRAINED_LOG_LEVELS = os.getenv("FINE_GRAINED_LOG_LEVELS", "")
         self.AI_SERVICE_INTERNAL_KEY = os.getenv("AI_SERVICE_INTERNAL_KEY", "").strip()
+
+        self.API_DOCS_ENABLED = (
+            self.ENVIRONMENT not in {"production", "prod"} and self.ENABLE_API_DOCS
+        )
 
         if self.ENVIRONMENT == "production" and not self.AI_SERVICE_INTERNAL_KEY:
             raise RuntimeError("AI service internal key is required in production")

@@ -12,6 +12,7 @@ services:
             ENVIRONMENT: production
             AI_SERVICE_INTERNAL_KEY: ${AI_SERVICE_INTERNAL_KEY}
             DEBUG: 'false'
+            ENABLE_API_DOCS: 'false'
             PORT: 8000
             HOST: 0.0.0.0
             MODEL_NAME: all-MiniLM-L6-v2

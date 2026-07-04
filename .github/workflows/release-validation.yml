@@ -40,6 +40,7 @@ jobs:
         working-directory: backend
         run: |
           npm ci
+          npm audit --omit=dev --audit-level=high
           npm run verify:release
           npm test --if-present
 
@@ -47,6 +48,7 @@ jobs:
         working-directory: frontend
         run: |
           npm ci
+          npm audit --omit=dev --audit-level=high
           npm run build
           npm run lint --if-present
 
@@ -60,11 +62,18 @@ jobs:
         env:
           AI_SERVICE_INTERNAL_KEY: ci-placeholder-ai-key
           DEBUG: "true"
+          ENABLE_API_DOCS: "false"
           PRELOAD_MODELS_ON_STARTUP: "false"
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
           python -m pytest
+
+      - name: AI production dependency audit
+        working-directory: ai-layer
+        run: |
+          python -m pip install pip-audit
+          python -m pip_audit -r requirements-prod.txt
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -87,3 +96,6 @@ jobs:
           test -f docs/STAGING_TEST_DATA_SETUP.md
           test -f docs/PHASE_6_SECURITY_REAUDIT_REPORT.md
           test -f docs/PHASE_6_RELEASE_GATE_DECISION.md
+          test -f docs/PHASE_6_1_CRITICAL_HIGH_REMEDIATION.md
+          test -f docs/PHASE_6_1_CRITICAL_HIGH_TEST_PLAN.md
+          test -f docs/PHASE_6_1_SECRET_ROTATION_AND_HISTORY_PURGE.md

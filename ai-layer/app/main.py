@@ -146,9 +146,9 @@ def create_app() -> FastAPI:
             "sentence-transformer embeddings."
         ),
         version=settings.APP_VERSION,
-        docs_url="/api/docs",
-        redoc_url="/api/redoc",
-        openapi_url="/api/openapi.json"
+        docs_url="/api/docs" if settings.API_DOCS_ENABLED else None,
+        redoc_url="/api/redoc" if settings.API_DOCS_ENABLED else None,
+        openapi_url="/api/openapi.json" if settings.API_DOCS_ENABLED else None,
     )
     
     # Register components

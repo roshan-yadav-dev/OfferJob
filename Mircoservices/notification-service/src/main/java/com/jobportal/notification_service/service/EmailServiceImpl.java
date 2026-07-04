@@ -5,7 +5,6 @@ import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
 import com.jobportal.notification_service.dto.ApplicationStatusRequest;
-import com.jobportal.notification_service.dto.EmailNotificationRequest;
 import com.jobportal.notification_service.enums.NotificationState;
 import com.jobportal.notification_service.exception.EmailSendingException;
 
@@ -22,46 +21,6 @@ private final NotificationLogService logService;
 private final TemplateEngine templateEngine;
 
 private final BrevoEmailService brevoEmailService;
-
-@Override
-public void sendEmail(
-        EmailNotificationRequest request
-) {
-
-    try {
-
-        brevoEmailService.sendEmail(
-                request.getTo(),
-                request.getSubject(),
-                request.getMessage()
-        );
-
-        logService.saveLog(
-                request.getTo(),
-                request.getSubject(),
-                request.getMessage(),
-                "GENERIC_EMAIL",
-                NotificationState.SENT
-        );
-
-    } catch (Exception ex) {
-
-        log.warn("Generic email delivery failed");
-
-        logService.saveLog(
-                request.getTo(),
-                request.getSubject(),
-                ex.getMessage(),
-                "GENERIC_EMAIL",
-                NotificationState.FAILED
-        );
-
-        throw new EmailSendingException(
-                "Failed to send email",
-                ex
-        );
-    }
-}
 
 @Override
 public void sendApplicationStatusEmail(

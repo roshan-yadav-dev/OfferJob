@@ -1,5 +1,6 @@
 const path = require('path');
 const express = require('express');
+const multer = require('multer');
 
 const upload = require('../middleware/uploadMiddleware');
 const protect = require('../middleware/authMiddleware');
@@ -22,12 +23,44 @@ function isValidPdfBuffer(buffer) {
     return hasPdfHeader && hasPdfFooter;
 }
 
+function handleUploadError(error, req, res, next) {
+    if (!error) {
+        return next();
+    }
+
+    if (error instanceof multer.MulterError) {
+        return res.status(400).json({
+            success: false,
+            code: 'INVALID_MULTIPART_UPLOAD',
+            message: 'Invalid resume upload request',
+            ...(req.requestId ? { requestId: req.requestId } : {}),
+        });
+    }
+
+    if (error.message === 'Only PDF files are allowed') {
+        return res.status(400).json({
+            success: false,
+            code: 'INVALID_RESUME_FILE',
+            message: error.message,
+            ...(req.requestId ? { requestId: req.requestId } : {}),
+        });
+    }
+
+    return res.status(400).json({
+        success: false,
+        code: 'INVALID_MULTIPART_UPLOAD',
+        message: 'Invalid resume upload request',
+        ...(req.requestId ? { requestId: req.requestId } : {}),
+    });
+}
+
 // Resume Upload Route
 router.post(
     '/resume',
     protect,
     resumeUploadRateLimiter,
     upload.single('resume'),
+    handleUploadError,
     async (req, res) => {
         try {
             if (!req.file) {

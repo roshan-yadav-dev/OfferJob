@@ -17,7 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.jobportal.notification_service.dto.EmailNotificationRequest;
+import com.jobportal.notification_service.dto.ApplicationStatusRequest;
 import com.jobportal.notification_service.service.EmailService;
 
 @SpringBootTest
@@ -35,9 +35,9 @@ class InternalServiceAuthFilterTest {
 
     @Test
     void protectedEndpointRequiresInternalServiceKey() throws Exception {
-        mockMvc.perform(post("/api/v1/notifications/email")
+        mockMvc.perform(post("/api/v1/notifications/application-status")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"to\":\"placeholder@example.test\",\"subject\":\"Hello\",\"message\":\"World\"}"))
+                .content("{\"to\":\"placeholder@example.test\",\"studentName\":\"Test Student\",\"jobTitle\":\"Backend Engineer\",\"status\":\"SHORTLISTED\"}"))
             .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(emailService);
@@ -45,24 +45,35 @@ class InternalServiceAuthFilterTest {
 
     @Test
     void protectedEndpointRejectsInvalidKey() throws Exception {
-        mockMvc.perform(post("/api/v1/notifications/email")
+        mockMvc.perform(post("/api/v1/notifications/application-status")
                 .header("X-Internal-Service-Key", "wrong-key")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"to\":\"placeholder@example.test\",\"subject\":\"Hello\",\"message\":\"World\"}"))
+                .content("{\"to\":\"placeholder@example.test\",\"studentName\":\"Test Student\",\"jobTitle\":\"Backend Engineer\",\"status\":\"SHORTLISTED\"}"))
             .andExpect(status().isUnauthorized());
 
-        verify(emailService, never()).sendEmail(any(EmailNotificationRequest.class));
+        verify(emailService, never()).sendApplicationStatusEmail(any(ApplicationStatusRequest.class));
     }
 
     @Test
     void protectedEndpointAcceptsValidKey() throws Exception {
+        mockMvc.perform(post("/api/v1/notifications/application-status")
+                .header("X-Internal-Service-Key", "test-notification-key")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"to\":\"placeholder@example.test\",\"studentName\":\"Test Student\",\"jobTitle\":\"Backend Engineer\",\"status\":\"SHORTLISTED\"}"))
+            .andExpect(status().isOk());
+
+        verify(emailService).sendApplicationStatusEmail(any(ApplicationStatusRequest.class));
+    }
+
+    @Test
+    void genericEmailEndpointIsNotRegistered() throws Exception {
         mockMvc.perform(post("/api/v1/notifications/email")
                 .header("X-Internal-Service-Key", "test-notification-key")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"to\":\"placeholder@example.test\",\"subject\":\"Hello\",\"message\":\"World\"}"))
-            .andExpect(status().isOk());
+            .andExpect(status().isNotFound());
 
-        verify(emailService).sendEmail(any(EmailNotificationRequest.class));
+        verifyNoInteractions(emailService);
     }
 
     @Test
