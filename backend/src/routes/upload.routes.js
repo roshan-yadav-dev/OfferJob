@@ -1,11 +1,25 @@
+const path = require('path');
 const express = require('express');
 
 const upload = require('../middleware/uploadMiddleware');
 const protect = require('../middleware/authMiddleware');
 const User = require('../modules/users/user.model');
 const { uploadResume } = require('../services/resumeUploadService');
+const { validateResumeUrl } = require('../services/resumeTextExtractor');
 
 const router = express.Router();
+
+function isValidPdfBuffer(buffer) {
+    if (!buffer || buffer.length < 5) {
+        return false;
+    }
+
+    const header = buffer.slice(0, 5).toString('utf8');
+    const hasPdfHeader = header === '%PDF-';
+    const hasPdfFooter = buffer.includes(Buffer.from('%%EOF'));
+
+    return hasPdfHeader && hasPdfFooter;
+}
 
 // Resume Upload Route
 router.post('/resume', protect, upload.single('resume'), async (req, res) => {
@@ -17,17 +31,42 @@ router.post('/resume', protect, upload.single('resume'), async (req, res) => {
             });
         }
 
+        const originalName = req.file.originalname || '';
+        const extension = path.extname(originalName).toLowerCase();
+
+        if (extension !== '.pdf') {
+            return res.status(400).json({
+                success: false,
+                message: 'Uploaded file must use a .pdf extension',
+            });
+        }
+
+        if (!isValidPdfBuffer(req.file.buffer)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Uploaded file is not a valid PDF',
+            });
+        }
+
         // Upload resume to Cloudinary
         const uploadResult = await uploadResume(
             req.file.buffer,
             req.file.originalname,
         );
 
+        const validatedResumeUrl = await validateResumeUrl(uploadResult.secure_url);
+        if (!validatedResumeUrl) {
+            return res.status(500).json({
+                success: false,
+                message: 'Resume upload completed but the resulting URL is not trusted',
+            });
+        }
+
         // Persist resumeUrl and resumePublicId to authenticated user's document
         const user = await User.findByIdAndUpdate(
             req.user._id,
             {
-                resumeUrl: uploadResult.secure_url,
+                resumeUrl: validatedResumeUrl,
                 resumePublicId: uploadResult.public_id,
             },
             { new: true, runValidators: true },
@@ -43,7 +82,7 @@ router.post('/resume', protect, upload.single('resume'), async (req, res) => {
         res.status(200).json({
             success: true,
             message: 'Resume uploaded successfully',
-            resumeUrl: uploadResult.secure_url,
+            resumeUrl: validatedResumeUrl,
             resumePublicId: uploadResult.public_id,
         });
     } catch (error) {

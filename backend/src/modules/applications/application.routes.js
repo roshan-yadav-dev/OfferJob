@@ -2,7 +2,6 @@ const express = require('express');
 
 const {
     applyToJobController,
-    getJobApplicationsController,
     getMyApplicationsController,
     getPreApplicationScoreController,
     getStudentDashboardController,
@@ -23,14 +22,6 @@ router.post(
     protect,
     authorizeRoles('student'),
     getPreApplicationScoreController,
-);
-
-// Recruiter View Applicants
-router.get(
-    '/job/:jobId',
-    protect,
-    authorizeRoles('recruiter'),
-    getJobApplicationsController,
 );
 
 // Student View Own Applications

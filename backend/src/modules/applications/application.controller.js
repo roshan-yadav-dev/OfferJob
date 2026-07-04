@@ -2,7 +2,6 @@ const mongoose = require('mongoose');
 
 const {
     createApplication,
-    getApplicationsByJob,
     getStudentApplications,
     getStudentDashboardStats,
 } = require('./application.service');
@@ -19,8 +18,7 @@ const {
 
 // Apply To Job
 const applyToJobController = asyncHandler(async (req, res) => {
-    const { jobId, resumeUrl, resumePath } = req.body;
-    const resumeReference = resumeUrl || resumePath;
+    const { jobId } = req.body;
 
     if (req.user.isActive === false) {
         return res.status(403).json({
@@ -37,11 +35,14 @@ const applyToJobController = asyncHandler(async (req, res) => {
         });
     }
 
-    // Validate Resume URL
+    // Derive resume reference from authenticated student's stored profile only.
+    // Ignore any client-supplied resumeUrl/resumePath fields for safety.
+    const resumeReference = req.user?.resumeUrl;
+
     if (!resumeReference) {
         return res.status(400).json({
             success: false,
-            message: 'Resume reference is required',
+            message: 'Resume not uploaded. Please upload your verified resume before applying.',
         });
     }
 
@@ -98,26 +99,6 @@ const applyToJobController = asyncHandler(async (req, res) => {
         success: true,
         message: 'Application submitted successfully',
         application,
-    });
-});
-
-// Recruiter View Applicants
-const getJobApplicationsController = asyncHandler(async (req, res) => {
-    const { jobId } = req.params;
-
-    // Validate Job ID
-    if (!mongoose.Types.ObjectId.isValid(jobId)) {
-        return res.status(400).json({
-            success: false,
-            message: 'Invalid Job ID',
-        });
-    }
-
-    const applications = await getApplicationsByJob(jobId);
-
-    res.status(200).json({
-        success: true,
-        applications,
     });
 });
 
@@ -233,7 +214,6 @@ const getStudentDashboardController = asyncHandler(async (req, res) => {
 
 module.exports = {
     applyToJobController,
-    getJobApplicationsController,
     getMyApplicationsController,
     getPreApplicationScoreController,
     getStudentDashboardController,

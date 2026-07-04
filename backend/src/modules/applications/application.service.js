@@ -1,87 +1,21 @@
-const fs = require('fs/promises');
-const path = require('path');
-
 const Application = require('./application.model');
 const Job = require('../jobs/job.model');
 const logger = require('../../config/logger');
-const { extractResumeText } = require('../../services/resumeTextExtractor');
+const {
+    extractResumeTextFromReference,
+} = require('../../services/resumeTextExtractor');
 const { matchResumeToJob } = require('../../services/aiMatchingService');
 
-// Note: Resume URLs are now Cloudinary URLs (secure_url from Cloudinary API)
-// No longer using local file storage
-
-function validateResumeUrl(resumeReference) {
-    if (!resumeReference || typeof resumeReference !== 'string') {
-        return null;
-    }
-
-    const trimmedReference = resumeReference.trim();
-
-    if (!trimmedReference) {
-        return null;
-    }
-
-    // Return the trimmed URL - it should be a Cloudinary secure URL
-    try {
-        // Basic URL validation
-        new URL(trimmedReference);
-        return trimmedReference;
-    } catch (error) {
-        logger.warn('Invalid resume URL format', {
-            resume_reference: resumeReference,
-        });
-        return null;
-    }
-}
-
-async function extractResumeTextFromReference(resumeReference, context) {
-    const resumeUrl = validateResumeUrl(resumeReference);
-
-    if (!resumeUrl) {
-        logger.warn('Unable to validate resume URL for AI matching', {
-            ...context,
-            resume_reference: resumeReference,
-        });
-
-        return null;
-    }
-
-    try {
-        const resumeText = await extractResumeText(resumeUrl);
-        const cleanResumeText = resumeText?.trim();
-
-        if (!cleanResumeText) {
-            logger.warn('Resume text extraction returned empty content', {
-                ...context,
-                resume_url: resumeUrl,
-            });
-
-            return null;
-        }
-
-        logger.info('Resume text extracted for AI matching', {
-            ...context,
-            resume_url: resumeUrl,
-            resume_text_length: cleanResumeText.length,
-        });
-
-        return cleanResumeText;
-    } catch (error) {
-        logger.error('Resume text extraction failed', {
-            ...context,
-            resume_url: resumeUrl,
-            error_name: error.name,
-            error_message: error.message,
-        });
-
-        return null;
-    }
-}
 
 const createApplication = async (applicationData, options = {}) => {
     const { skipAiMatching = false } = options;
-    const resumeReference =
-        applicationData.resumeUrl || applicationData.resumePath;
+    const resumeReference = applicationData.resumeUrl;
+
+    if (!resumeReference) {
+        const error = new Error('Server-derived resume reference is required for application creation');
+        error.statusCode = 400;
+        throw error;
+    }
 
     const existingApplication = await Application.findOne({
         student: applicationData.student,
@@ -198,7 +132,7 @@ const recomputeApplicationScore = async (applicationId) => {
     }
 
     try {
-        const resumeReference = application.resumeUrl || application.resumePath;
+        const resumeReference = application.resumeUrl;
 
         const [job, resumeText] = await Promise.all([
             Job.findById(application.job).select('description').lean(),

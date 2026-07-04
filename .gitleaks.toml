@@ -1,0 +1,42 @@
+title = "OfferJob secret scan rules"
+
+[[rules]]
+  description = "MongoDB URI connection strings"
+  regex = '''(?i)mongodb(\+srv)?:\/\/[^"]+''' 
+  tags = ["mongodb","uri"]
+  severity = "high"
+
+[[rules]]
+  description = "JWT secret environment variable"
+  regex = '''(?i)JWT[_-]?SECRET\s*=\s*.+''' 
+  tags = ["jwt","secret"]
+  severity = "high"
+
+[[rules]]
+  description = "Brevo API key environment variable"
+  regex = '''(?i)BREVO[_-]?API[_-]?KEY\s*=\s*.+''' 
+  tags = ["api key","brevo"]
+  severity = "high"
+
+[[rules]]
+  description = "Resend API key environment variable"
+  regex = '''(?i)RESEND[_-]?API[_-]?KEY\s*=\s*.+''' 
+  tags = ["api key","resend"]
+  severity = "high"
+
+[[rules]]
+  description = "Cloudinary secret keys"
+  regex = '''(?i)CLOUDINARY(_| )?(API|SECRET|CLOUD_NAME)\s*=\s*.+''' 
+  tags = ["cloudinary","credentials"]
+  severity = "high"
+
+[[rules]]
+  description = "Admin or mail password environment keys"
+  regex = '''(?i)(ADMIN|MAIL|SMTP)([_-]?PASSWORD|[_-]?PASS|[_-]?SECRET)\s*=\s*.+''' 
+  tags = ["password","secret"]
+  severity = "high"
+
+[[allowlist]]
+  description = "Allow safe env example placeholders"
+  regex = '''(?i)^(MONGO_URI|JWT_SECRET|BREVO_API_KEY|RESEND_API_KEY|MAIL_FROM|CLOUDINARY_CLOUD_NAME|CLOUDINARY_API_KEY|CLOUDINARY_API_SECRET|DATABASE_URL|MONGODB_URI|MONGODB_DATABASE)=((your_|generate_).*)$''' 
+  allowlist = true

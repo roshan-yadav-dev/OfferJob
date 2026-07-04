@@ -14,8 +14,6 @@ const updateUserProfile = async (userId, profileData) => {
         'companyName',
         'currentPosition',
         'address',
-        'resumeUrl',
-        'resumePublicId',
     ];
 
     const updateData = {};

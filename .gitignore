@@ -13,10 +13,23 @@ target/
 *.war
 
 # Environment files
-.env
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+!**/.env.template
+
+# Local env overrides
+**/.env.local
+**/.env.*.local
+
+# Docker env files
+**/.env.docker
+**/.env.*.docker
+
+# Local environment overrides
 .env.local
-.env.production.local
-.env.development.local
+.env.*.local
 
 # IDE
 .vscode/
