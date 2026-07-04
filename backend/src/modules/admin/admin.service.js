@@ -1,6 +1,7 @@
 const User = require('../users/user.model');
 const Job = require('../jobs/job.model');
 const Application = require('../applications/application.model');
+const { createSafeSearchRegex } = require('../../utils/safeSearch');
 
 const JOB_STATUSES = ['ACTIVE', 'CLOSED', 'DELETED'];
 
@@ -68,8 +69,9 @@ const getAdminJobs = async ({ search = '', status = '' } = {}) => {
         query.status = status;
     }
 
-    if (search.trim()) {
-        const regex = new RegExp(search.trim(), 'i');
+    const regex = createSafeSearchRegex(search);
+
+    if (regex) {
         query.$or = [{ title: regex }, { company: regex }, { location: regex }];
     }
 
@@ -106,8 +108,9 @@ const updateJobStatus = async (jobId, status) => {
 const getUsersByRole = async (role, { search = '' } = {}) => {
     const query = { role };
 
-    if (search.trim()) {
-        const regex = new RegExp(search.trim(), 'i');
+    const regex = createSafeSearchRegex(search);
+
+    if (regex) {
         query.$or = [
             { name: regex },
             { email: regex },

@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../modules/users/user.model');
 const config = require('../config/env');
+const { sendErrorResponse } = require('../utils/appError');
 
 // Protect Middleware
 const protect = async (req, res, next) => {
@@ -17,46 +18,41 @@ const protect = async (req, res, next) => {
 
         // No Token
         if (!token) {
-            return res.status(401).json({
-                success: false,
-                message: 'Not authorized, token missing',
-            });
+            return sendErrorResponse(
+                res,
+                401,
+                'UNAUTHENTICATED',
+                'Not authorized, token missing',
+                req.requestId,
+            );
         }
 
         // Verify Token
         const decoded = jwt.verify(token, config.JWT_SECRET);
 
-        // Virtual Admin
-        if (decoded.id === 'admin') {
-            req.user = {
-                _id: 'admin',
-                name: 'Administrator',
-                email: process.env.ADMIN_EMAIL,
-                role: 'admin',
-                isActive: true,
-            };
-
-            return next();
-        }
-
-        // Normal User
         const user = await User.findById(decoded.id).select('-password');
 
-        if (!user) {
-            return res.status(401).json({
-                success: false,
-                message: 'User not found',
-            });
+        if (!user || user.isActive === false) {
+            return sendErrorResponse(
+                res,
+                401,
+                'UNAUTHENTICATED',
+                'Invalid token',
+                req.requestId,
+            );
         }
 
         req.user = user;
 
         next();
     } catch (error) {
-        return res.status(401).json({
-            success: false,
-            message: 'Invalid token',
-        });
+        return sendErrorResponse(
+            res,
+            401,
+            'UNAUTHENTICATED',
+            'Invalid token',
+            req.requestId,
+        );
     }
 };
 

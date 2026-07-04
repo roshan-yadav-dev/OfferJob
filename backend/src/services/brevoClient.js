@@ -49,17 +49,13 @@ function isBrevoConfigured() {
 }
 
 function getBrevoConfigSummary() {
-    const sender = getMailFromSender();
-
     return {
         provider: 'brevo',
         base_url: BREVO_API_BASE_URL,
         send_email_path: BREVO_SEND_EMAIL_PATH,
         request_timeout: BREVO_REQUEST_TIMEOUT_MS,
         api_key_present: Boolean(env.BREVO_API_KEY),
-        sender_email: sender.email || null,
-        sender_name: sender.name || null,
-        mail_from: env.MAIL_FROM,
+        sender_configured: Boolean(getMailFromSender().email),
     };
 }
 
@@ -142,7 +138,6 @@ function connectToBrevoApiHost({
                     api_port: port,
                     error_message: error.message,
                     error_code: error.code || null,
-                    stack: error.stack || null,
                 });
             } else {
                 logger.info('Direct Brevo API socket test succeeded', {

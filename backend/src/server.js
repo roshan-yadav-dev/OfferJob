@@ -12,8 +12,7 @@ const startServer = async () => {
     });
 };
 
-startServer().catch((error) => {
+startServer().catch(() => {
     console.error('Server startup failed');
-    console.error(error);
     process.exit(1);
 });

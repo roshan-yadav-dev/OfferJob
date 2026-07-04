@@ -4,10 +4,18 @@ const protect = require('../../middleware/authMiddleware');
 
 const {
     registerValidation,
+    loginValidation,
     forgotPasswordValidation,
     resetPasswordValidation,
+    updateProfileValidation,
     validate,
 } = require('../../validators/auth.validator');
+const {
+    loginRateLimiter,
+    registerRateLimiter,
+    forgotPasswordRateLimiter,
+    resetPasswordRateLimiter,
+} = require('../../middleware/rateLimiters');
 
 const {
     register,
@@ -21,13 +29,31 @@ const {
 
 const router = express.Router();
 
-router.post('/register', registerValidation, validate, register);
+router.post(
+    '/register',
+    registerRateLimiter,
+    registerValidation,
+    validate,
+    register,
+);
 router.get('/me', protect, getMe);
 router.get('/profile', protect, getProfile);
-router.patch('/profile', protect, updateProfile);
+router.patch('/profile', protect, updateProfileValidation, validate, updateProfile);
 
-router.post('/login', login);
-router.post('/forgot-password', forgotPasswordValidation, validate, forgotPassword);
-router.post('/reset-password/:token', resetPasswordValidation, validate, resetPasswordController);
+router.post('/login', loginRateLimiter, loginValidation, validate, login);
+router.post(
+    '/forgot-password',
+    forgotPasswordRateLimiter,
+    forgotPasswordValidation,
+    validate,
+    forgotPassword,
+);
+router.post(
+    '/reset-password/:token',
+    resetPasswordRateLimiter,
+    resetPasswordValidation,
+    validate,
+    resetPasswordController,
+);
 
 module.exports = router;

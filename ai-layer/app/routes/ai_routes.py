@@ -10,11 +10,11 @@ import logging
 from fastapi import APIRouter, Depends, status
 
 from app.core.config import get_settings
+from app.core.dependencies import require_internal_service_key
 from app.schemas.matching_schema import ErrorResponse, MatchRequest, MatchResponse
 from app.services.matching_service import (
     MatchingService,
     get_matching_service,
-    get_matching_service_status,
     is_matching_service_loaded,
 )
 
@@ -40,6 +40,7 @@ settings = get_settings()
 )
 async def match_resume_to_job(
     request: MatchRequest,
+    _: None = Depends(require_internal_service_key),
     service: MatchingService = Depends(get_matching_service),
 ) -> MatchResponse:
     """Match a resume to a job description using shared sentence embeddings."""
@@ -56,21 +57,10 @@ async def match_resume_to_job(
     description="Check AI matching service health",
 )
 async def ai_service_health() -> dict:
-    """Report whether the matching stack is loaded and ready to serve traffic."""
-    status_payload = get_matching_service_status()
-
+    """Return minimal public health information for platform checks."""
     return {
-        "status": status_payload["status"],
+        "status": "OK",
         "service": settings.APP_NAME,
-        "models_loaded": status_payload["models_loaded"],
-        "ready_for_matching": status_payload["ready_for_matching"],
-        "preload_on_startup": settings.PRELOAD_MODELS_ON_STARTUP,
-        "service_info": status_payload.get("service_info"),
-        "message": (
-            "Sentence-transformer model loaded and ready"
-            if status_payload["ready_for_matching"]
-            else "Sentence-transformer model has not been loaded yet"
-        ),
     }
 
 
@@ -81,7 +71,9 @@ async def ai_service_health() -> dict:
     summary="Get Available Models",
     description="List the configured AI model for matching",
 )
-async def get_available_models() -> dict:
+async def get_available_models(
+    _: None = Depends(require_internal_service_key),
+) -> dict:
     """Return configured model metadata for diagnostics and debugging."""
     if is_matching_service_loaded():
         service = get_matching_service()

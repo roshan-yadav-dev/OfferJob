@@ -6,7 +6,8 @@
         "start": "node src/server.js",
         "dev": "set NODE_ENV=development && nodemon src/server.js",
         "dev:local": "set NODE_ENV=local && nodemon src/server.js",
-        "start:docker": "set NODE_ENV=production && node src/server.js"
+        "start:docker": "set NODE_ENV=production && node src/server.js",
+        "verify:release": "node scripts/verifyRelease.js"
     },
     "keywords": [],
     "author": "",

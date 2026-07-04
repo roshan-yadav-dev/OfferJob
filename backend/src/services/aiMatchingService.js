@@ -22,10 +22,16 @@ const aiClient = axios.create({
 aiClient.interceptors.request.use((config) => {
     config.metadata = { startTime: Date.now() };
 
+    const internalKey = (env.AI_SERVICE_INTERNAL_KEY || '').trim();
+
+    if (internalKey) {
+        config.headers = config.headers || {};
+        config.headers['X-Internal-Service-Key'] = internalKey;
+    }
+
     logger.debug('AI matching HTTP request', {
         method: config.method?.toUpperCase(),
         endpoint: config.url,
-        base_url: config.baseURL,
     });
 
     return config;
@@ -64,11 +70,14 @@ aiClient.interceptors.response.use(
 
 function createAiMatchingError(message, originalError) {
     const error = new Error(message);
+    const status = originalError?.response?.status;
 
     error.name = 'AIMatchingServiceError';
     error.statusCode =
-        originalError?.response?.status ??
-        (originalError?.code === 'ECONNABORTED' ? 504 : 502);
+        status === 401 || status === 403
+            ? 503
+            : (status ??
+              (originalError?.code === 'ECONNABORTED' ? 504 : 502));
     error.isAiMatchingServiceError = true;
     error.originalError = originalError;
 
@@ -125,7 +134,7 @@ async function matchResumeToJob(payload) {
             typeof similarityScore !== 'number' ||
             Number.isNaN(similarityScore) ||
             similarityScore < 0 ||
-            similarityScore > 1
+            similarityScore > 100
         ) {
             throw new Error('Invalid similarityScore returned by AI service');
         }
@@ -156,7 +165,7 @@ async function isServiceHealthy() {
     try {
         const response = await aiClient.get('/health', { timeout: 5000 });
 
-        return response.data?.ready_for_matching === true;
+        return response.data?.status === 'OK';
     } catch (error) {
         logger.warn('AI matching health check failed', {
             error_message: error.message,

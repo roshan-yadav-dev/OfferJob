@@ -1,5 +1,3 @@
-const { randomUUID } = require('crypto');
-
 const env = require('../config/env');
 const logger = require('../config/logger');
 const Notification = require('../modules/notifications/notification.model');
@@ -7,13 +5,27 @@ const emailTemplates = require('../templates/emails');
 const {
     BREVO_SEND_EMAIL_PATH,
     getBrevoClient,
-    getBrevoConfigSummary,
     getMailFromSender,
     isBrevoConfigured,
 } = require('./brevoClient');
 
 const MAX_SEND_ATTEMPTS = 2;
 const RETRY_DELAY_MS = 1000;
+
+function maskEmail(email) {
+    if (!email || typeof email !== 'string') {
+        return null;
+    }
+
+    const trimmed = email.trim();
+    const atIndex = trimmed.indexOf('@');
+
+    if (atIndex <= 0) {
+        return '[redacted]';
+    }
+
+    return `***@${trimmed.slice(atIndex + 1)}`;
+}
 
 function interpolateTemplate(html) {
     return html.replaceAll('{{FRONTEND_URL}}', env.FRONTEND_URL);
@@ -87,11 +99,10 @@ async function sendWithRetry({ to, subject, html }) {
         logger.info('Brevo email API request started', {
             attempt,
             max_attempts: MAX_SEND_ATTEMPTS,
-            recipient: to,
-            sender: env.MAIL_FROM,
+            recipient: maskEmail(to),
+            sender_configured: Boolean(env.MAIL_FROM),
             subject,
             brevo_endpoint: BREVO_SEND_EMAIL_PATH,
-            brevo_config: getBrevoConfigSummary(),
         });
 
         try {
@@ -103,18 +114,13 @@ async function sendWithRetry({ to, subject, html }) {
 
             logger.info('Brevo email API request success', {
                 attempt,
-                recipient: to,
-                sender: env.MAIL_FROM,
+                recipient: maskEmail(to),
+                sender_configured: Boolean(env.MAIL_FROM),
                 subject,
                 http_status: response.status,
-                brevo_response: response.data || null,
                 message_id: info?.messageId || null,
                 success: true,
-                accepted: info?.accepted || [],
-                rejected: info?.rejected || [],
-                response: info?.response || null,
                 messageId: info?.messageId || null,
-                envelope: info?.envelope || null,
             });
 
             return info;
@@ -124,17 +130,14 @@ async function sendWithRetry({ to, subject, html }) {
             logger.error('Brevo email API request failed', {
                 attempt,
                 max_attempts: MAX_SEND_ATTEMPTS,
-                recipient: to,
-                sender: env.MAIL_FROM,
+                recipient: maskEmail(to),
+                sender_configured: Boolean(env.MAIL_FROM),
                 subject,
                 http_status: error.response?.status || null,
-                brevo_response: error.response?.data || null,
                 message_id: error.response?.data?.messageId || null,
                 success: false,
                 error_message: error.message,
                 error_code: error.code || null,
-                error_command: error.command || null,
-                stack: error.stack || null,
             });
 
             if (attempt < MAX_SEND_ATTEMPTS) {
@@ -182,7 +185,7 @@ async function deliverEmail({
         logger.info('Email sent successfully', {
             notification_id: notification._id.toString(),
             type,
-            to: email,
+            to: maskEmail(email),
             message_id: result?.messageId || null,
         });
 
@@ -198,7 +201,7 @@ async function deliverEmail({
         logger.error('Email delivery failed', {
             notification_id: notification._id.toString(),
             type,
-            to: email,
+            to: maskEmail(email),
             error_message: error.message,
         });
 
@@ -291,7 +294,7 @@ async function sendPasswordResetEmail({ userId, email, name, resetToken }) {
         title: 'Password Reset Request',
         subject: `Reset your ${env.APP_NAME} password`,
         html,
-        metadata: { resetUrl },
+        metadata: {},
     });
 }
 
@@ -339,6 +342,9 @@ async function sendApplicationStatusEmail({
     studentName,
     jobTitle,
     status,
+    applicationId,
+    previousStatus,
+    requestId,
 }) {
     const html = emailTemplates.renderApplicationStatusEmail({
         studentName,
@@ -353,7 +359,13 @@ async function sendApplicationStatusEmail({
         title: 'Application Status Update',
         subject: `Application status update: ${jobTitle}`,
         html,
-        metadata: { jobTitle, status },
+        metadata: {
+            jobTitle,
+            status,
+            applicationId: applicationId?.toString?.() || applicationId || null,
+            previousStatus: previousStatus || null,
+            requestId: requestId || null,
+        },
     });
 }
 
@@ -362,19 +374,6 @@ async function sendTestEmail({ email }) {
         to: email,
         subject: `${env.APP_NAME} - Brevo Test Email`,
         html: `<p>This is a test email from <strong>${env.APP_NAME}</strong>.</p><p>If you received this, Brevo email delivery is configured correctly.</p>`,
-    });
-}
-
-async function sendDebugEmail() {
-    const timestamp = new Date().toISOString();
-    const serverTime = new Date().toString();
-    const debugUuid = randomUUID();
-    const sender = getMailFromSender();
-
-    return sendWithRetry({
-        to: sender.email,
-        subject: 'Brevo Debug Test',
-        html: `<p>Timestamp: ${timestamp}</p><p>Server Time: ${serverTime}</p><p>Random UUID: ${debugUuid}</p>`,
     });
 }
 
@@ -391,6 +390,5 @@ module.exports = {
     sendInterviewInviteEmail,
     sendApplicationStatusEmail,
     sendTestEmail,
-    sendDebugEmail,
     isEmailServiceConfigured,
 };

@@ -1,5 +1,6 @@
 const asyncHandler = require('../../utils/asyncHandler');
 const generateToken = require('../../utils/generateToken');
+const logger = require('../../config/logger');
 
 const {
     registerUser,
@@ -59,6 +60,19 @@ const login = async (req, res) => {
 
         const token = generateToken(user._id);
 
+        logger.info('Login successful', {
+            event: 'login_success',
+            user_id: user._id.toString(),
+            role: user.role,
+        });
+
+        if (user.role === 'admin') {
+            logger.info('Admin login successful', {
+                event: 'admin_login_success',
+                user_id: user._id.toString(),
+            });
+        }
+
         res.status(200).json({
             success: true,
             message: 'Login successful',
@@ -83,9 +97,19 @@ const login = async (req, res) => {
             },
         });
     } catch (error) {
-        res.status(401).json({
+        const statusCode = error.statusCode === 403 ? 403 : 401;
+
+        logger.warn('Login failed', {
+            event: 'login_failure',
+            reason: statusCode === 403 ? 'inactive_account' : 'invalid_credentials',
+        });
+
+        res.status(statusCode).json({
             success: false,
-            message: error.message,
+            message:
+                statusCode === 403
+                    ? 'Account is not active'
+                    : 'Invalid credentials',
         });
     }
 };
@@ -123,6 +147,10 @@ const forgotPassword = asyncHandler(async (req, res) => {
 
     const resetData = await requestPasswordReset(email);
 
+    logger.info('Password reset requested', {
+        event: 'password_reset_requested',
+    });
+
     if (resetData) {
         dispatchEmail(() =>
             sendPasswordResetEmail({
@@ -146,6 +174,10 @@ const resetPasswordController = asyncHandler(async (req, res) => {
     const { password } = req.body;
 
     await resetPassword(token, password);
+
+    logger.info('Password reset completed', {
+        event: 'password_reset_completed',
+    });
 
     res.status(200).json({
         success: true,

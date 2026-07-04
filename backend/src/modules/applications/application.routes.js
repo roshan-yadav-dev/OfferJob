@@ -10,6 +10,9 @@ const {
 const protect = require('../../middleware/authMiddleware');
 
 const authorizeRoles = require('../../middleware/roleMiddleware');
+const {
+    preApplicationScoreRateLimiter,
+} = require('../../middleware/rateLimiters');
 
 const router = express.Router();
 
@@ -21,6 +24,7 @@ router.post(
     '/pre-application-score',
     protect,
     authorizeRoles('student'),
+    preApplicationScoreRateLimiter,
     getPreApplicationScoreController,
 );
 

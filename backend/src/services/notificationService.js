@@ -9,6 +9,9 @@ const sendApplicationStatusNotification = async ({
     jobTitle,
     status,
     userId,
+    applicationId,
+    previousStatus,
+    requestId,
 }) => {
     dispatchEmail(() =>
         sendApplicationStatusEmail({
@@ -17,6 +20,9 @@ const sendApplicationStatusNotification = async ({
             studentName,
             jobTitle,
             status,
+            applicationId,
+            previousStatus,
+            requestId,
         }),
     );
 };

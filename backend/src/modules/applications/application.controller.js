@@ -15,24 +15,31 @@ const {
     sendApplicationSubmittedEmail,
     sendRecruiterNotificationEmail,
 } = require('../../services/emailService');
+const { sendErrorResponse } = require('../../utils/appError');
 
 // Apply To Job
 const applyToJobController = asyncHandler(async (req, res) => {
     const { jobId } = req.body;
 
     if (req.user.isActive === false) {
-        return res.status(403).json({
-            success: false,
-            message: 'Your account is suspended. Contact support.',
-        });
+        return sendErrorResponse(
+            res,
+            403,
+            'ACCOUNT_INACTIVE',
+            'Your account is suspended. Contact support.',
+            req.requestId,
+        );
     }
 
     // Validate Job ID
     if (!mongoose.Types.ObjectId.isValid(jobId)) {
-        return res.status(400).json({
-            success: false,
-            message: 'Invalid Job ID',
-        });
+        return sendErrorResponse(
+            res,
+            400,
+            'INVALID_JOB_ID',
+            'Invalid Job ID',
+            req.requestId,
+        );
     }
 
     // Derive resume reference from authenticated student's stored profile only.
@@ -40,10 +47,13 @@ const applyToJobController = asyncHandler(async (req, res) => {
     const resumeReference = req.user?.resumeUrl;
 
     if (!resumeReference) {
-        return res.status(400).json({
-            success: false,
-            message: 'Resume not uploaded. Please upload your verified resume before applying.',
-        });
+        return sendErrorResponse(
+            res,
+            400,
+            'RESUME_REQUIRED',
+            'Resume not uploaded. Please upload your verified resume before applying.',
+            req.requestId,
+        );
     }
 
     const job = await Job.findOne({
@@ -52,10 +62,13 @@ const applyToJobController = asyncHandler(async (req, res) => {
     });
 
     if (!job) {
-        return res.status(404).json({
-            success: false,
-            message: 'Job not found or no longer accepting applications',
-        });
+        return sendErrorResponse(
+            res,
+            404,
+            'JOB_NOT_ACCEPTING_APPLICATIONS',
+            'Job not found or no longer accepting applications',
+            req.requestId,
+        );
     }
 
     const applicationData = {
@@ -118,26 +131,40 @@ const getPreApplicationScoreController = asyncHandler(async (req, res) => {
 
     // Validate Job ID
     if (!mongoose.Types.ObjectId.isValid(jobId)) {
-        return res.status(400).json({
-            success: false,
-            message: 'Invalid Job ID',
-        });
+        return sendErrorResponse(
+            res,
+            400,
+            'INVALID_JOB_ID',
+            'Invalid Job ID',
+            req.requestId,
+        );
     }
 
     // Get job description
-    const job = await Job.findById(jobId).select('description title').lean();
+    const job = await Job.findOne({
+        _id: jobId,
+        $or: [{ status: 'ACTIVE' }, { status: { $exists: false } }],
+    })
+        .select('description title')
+        .lean();
     if (!job) {
-        return res.status(404).json({
-            success: false,
-            message: 'Job not found',
-        });
+        return sendErrorResponse(
+            res,
+            404,
+            'JOB_NOT_ACCEPTING_APPLICATIONS',
+            'Job not found or no longer accepting applications',
+            req.requestId,
+        );
     }
 
     if (!job.description?.trim()) {
-        return res.status(400).json({
-            success: false,
-            message: 'Job description unavailable',
-        });
+        return sendErrorResponse(
+            res,
+            400,
+            'JOB_DESCRIPTION_UNAVAILABLE',
+            'Job description unavailable',
+            req.requestId,
+        );
     }
 
     // Get student resume URL
@@ -147,10 +174,13 @@ const getPreApplicationScoreController = asyncHandler(async (req, res) => {
         .select('resumeUrl')
         .lean();
     if (!student?.resumeUrl) {
-        return res.status(400).json({
-            success: false,
-            message: 'Resume not uploaded',
-        });
+        return sendErrorResponse(
+            res,
+            400,
+            'RESUME_REQUIRED',
+            'Resume not uploaded',
+            req.requestId,
+        );
     }
 
     // Extract resume text
@@ -161,10 +191,13 @@ const getPreApplicationScoreController = asyncHandler(async (req, res) => {
     });
 
     if (!resumeText) {
-        return res.status(400).json({
-            success: false,
-            message: 'Unable to extract resume content',
-        });
+        return sendErrorResponse(
+            res,
+            400,
+            'RESUME_TEXT_UNAVAILABLE',
+            'Unable to extract resume content',
+            req.requestId,
+        );
     }
 
     // Get matching score
@@ -194,11 +227,13 @@ const getPreApplicationScoreController = asyncHandler(async (req, res) => {
             rawScore: similarityScore,
         });
     } catch (error) {
-        res.status(503).json({
-            success: false,
-            message: 'AI service temporarily unavailable',
-            error: error.message,
-        });
+        sendErrorResponse(
+            res,
+            503,
+            'AI_SERVICE_UNAVAILABLE',
+            'AI service temporarily unavailable',
+            req.requestId,
+        );
     }
 });
 

@@ -3,7 +3,6 @@ package com.jobportal.notification_service.service;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import jakarta.annotation.PostConstruct;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -22,27 +21,6 @@ public class BrevoEmailServiceImpl
 
     private final OkHttpClient client =
             new OkHttpClient();
-
-    @PostConstruct
-public void checkBrevo() {
-
-    System.out.println(
-        "API KEY PRESENT = " +
-        (apiKey != null && !apiKey.isBlank())
-    );
-
-    if (apiKey != null && !apiKey.isBlank()) {
-        System.out.println(
-            "API KEY PREFIX = " +
-            apiKey.substring(0, Math.min(5, apiKey.length()))
-        );
-    }
-
-    System.out.println(
-        "MAIL_FROM PRESENT = " +
-        (mailFrom != null && !mailFrom.isBlank())
-    );
-}
 
     private String escapeJson(String value) {
         return value

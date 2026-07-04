@@ -1,6 +1,33 @@
 const Job = require('../jobs/job.model');
 
 const Application = require('../applications/application.model');
+const logger = require('../../config/logger');
+const { createAppError } = require('../../utils/appError');
+
+const APPLICATION_STATUS_TRANSITIONS = {
+    applied: ['shortlisted', 'rejected'],
+    shortlisted: ['rejected'],
+    rejected: [],
+};
+
+const APPLICATION_STATUSES = Object.keys(APPLICATION_STATUS_TRANSITIONS);
+
+function isSameInterviewInvitation(existingDetails, nextDetails) {
+    if (!existingDetails) {
+        return false;
+    }
+
+    const fields = [
+        'interviewDate',
+        'interviewTime',
+        'interviewLocation',
+        'notes',
+    ];
+
+    return fields.every(
+        (field) => (existingDetails[field] || '') === (nextDetails[field] || ''),
+    );
+}
 
 // Get Recruiter Jobs
 const getRecruiterJobs = async (recruiterId) => {
@@ -21,7 +48,7 @@ const getJobApplicants = async (recruiterId, jobId) => {
     });
 
     if (!job) {
-        throw new Error('Job not found or unauthorized');
+        throw createAppError('Job not found or unauthorized', 404, 'JOB_NOT_FOUND');
     }
 
     // Get Applications
@@ -76,45 +103,100 @@ const getRecruiterDashboardStats = async (recruiterId) => {
 
 // Update Application Status
 const updateApplicationStatus = async (recruiterId, applicationId, status) => {
-    // Allowed Status Values
-    const allowedStatuses = [
-        'pending',
-        'reviewed',
-        'shortlisted',
-        'rejected',
-        'accepted',
-    ];
-
-    // Validate Status
-    if (!allowedStatuses.includes(status)) {
-        throw new Error('Invalid application status');
+    if (!APPLICATION_STATUSES.includes(status)) {
+        throw createAppError(
+            'Invalid application status',
+            400,
+            'INVALID_APPLICATION_STATUS',
+        );
     }
 
-    // Find Application
     const application = await Application.findById(applicationId)
         .populate('job')
         .populate('student', 'name email');
 
     if (!application) {
-        throw new Error('Application not found');
+        throw createAppError(
+            'Application not found',
+            404,
+            'APPLICATION_NOT_FOUND',
+        );
     }
 
-    // Verify Recruiter Ownership
     if (application.job.postedBy.toString() !== recruiterId.toString()) {
-        throw new Error('Unauthorized access');
+        throw createAppError('Unauthorized access', 403, 'FORBIDDEN');
     }
 
-    // Prevent Duplicate Updates
     if (application.status === status) {
-        throw new Error(`Application already marked as ${status}`);
+        application.statusChange = {
+            changed: false,
+            previousStatus: application.status,
+            newStatus: status,
+        };
+
+        return application;
     }
 
-    // Update Status
-    application.status = status;
+    const allowedNextStatuses =
+        APPLICATION_STATUS_TRANSITIONS[application.status] || [];
 
-    await application.save();
+    if (!allowedNextStatuses.includes(status)) {
+        throw createAppError(
+            `Cannot transition application from ${application.status} to ${status}`,
+            409,
+            'INVALID_APPLICATION_STATUS_TRANSITION',
+        );
+    }
 
-    return application;
+    const updatedApplication = await Application.findOneAndUpdate(
+        {
+            _id: applicationId,
+            status: application.status,
+        },
+        { $set: { status } },
+        { new: true, runValidators: true },
+    )
+        .populate('job')
+        .populate('student', 'name email');
+
+    if (!updatedApplication) {
+        const latestApplication = await Application.findById(applicationId)
+            .populate('job')
+            .populate('student', 'name email');
+
+        if (latestApplication?.status === status) {
+            latestApplication.statusChange = {
+                changed: false,
+                previousStatus: status,
+                newStatus: status,
+            };
+
+            return latestApplication;
+        }
+
+        throw createAppError(
+            'Application status changed during update. Please retry.',
+            409,
+            'APPLICATION_STATUS_CONFLICT',
+        );
+    }
+
+    updatedApplication.statusChange = {
+        changed: true,
+        previousStatus: application.status,
+        newStatus: status,
+    };
+
+    logger.info('Application status changed', {
+        event: 'application_status_changed',
+        recruiter_id: recruiterId.toString(),
+        application_id: applicationId.toString(),
+        job_id: updatedApplication.job?._id?.toString?.() || null,
+        previous_status: application.status,
+        new_status: status,
+    });
+
+    return updatedApplication;
 };
 
 const sendInterviewInvitation = async (
@@ -127,11 +209,23 @@ const sendInterviewInvitation = async (
         .populate('student', 'name email');
 
     if (!application) {
-        throw new Error('Application not found');
+        throw createAppError(
+            'Application not found',
+            404,
+            'APPLICATION_NOT_FOUND',
+        );
     }
 
     if (application.job.postedBy.toString() !== recruiterId.toString()) {
-        throw new Error('Unauthorized access');
+        throw createAppError('Unauthorized access', 403, 'FORBIDDEN');
+    }
+
+    if (isSameInterviewInvitation(application.interviewDetails, interviewDetails)) {
+        application.interviewInvitation = {
+            changed: false,
+        };
+
+        return application;
     }
 
     application.interviewDetails = {
@@ -140,6 +234,10 @@ const sendInterviewInvitation = async (
     };
 
     await application.save();
+
+    application.interviewInvitation = {
+        changed: true,
+    };
 
     return application;
 };
@@ -150,4 +248,5 @@ module.exports = {
     getRecruiterDashboardStats,
     updateApplicationStatus,
     sendInterviewInvitation,
+    APPLICATION_STATUS_TRANSITIONS,
 };

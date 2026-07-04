@@ -65,6 +65,7 @@ class Settings:
         # App metadata
         self.APP_NAME = os.getenv("APP_NAME", "Smart AI Matching Service")
         self.APP_VERSION = os.getenv("APP_VERSION", "1.0.0")
+        self.ENVIRONMENT = os.getenv("ENVIRONMENT", "development").strip().lower()
 
         # AI model configuration
         self.MODEL_NAME = os.getenv("MODEL_NAME", "all-MiniLM-L6-v2")
@@ -80,14 +81,16 @@ class Settings:
         self.DEBUG = _get_bool_env("DEBUG", False)
         self.LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
         self.FINE_GRAINED_LOG_LEVELS = os.getenv("FINE_GRAINED_LOG_LEVELS", "")
+        self.AI_SERVICE_INTERNAL_KEY = os.getenv("AI_SERVICE_INTERNAL_KEY", "").strip()
+
+        if self.ENVIRONMENT == "production" and not self.AI_SERVICE_INTERNAL_KEY:
+            raise RuntimeError("AI service internal key is required in production")
 
         # Cross-origin settings
         self.CORS_ORIGINS = _get_list_env(
             "CORS_ORIGINS",
             [
-                "http://localhost:3000",
-                "http://localhost:3001",
-                "http://localhost:8080",
+                "http://localhost:5000",
             ],
         )
         # Warn if using development origins in production

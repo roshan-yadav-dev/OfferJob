@@ -36,23 +36,19 @@ public class NotificationController {
     }
 
     @PostMapping("/application-status")
-public ApiResponse sendApplicationStatusNotification(
-        @Valid
-        @RequestBody
-        ApplicationStatusRequest request
-) {
+    public ApiResponse sendApplicationStatusNotification(
+            @Valid
+            @RequestBody
+            ApplicationStatusRequest request
+    ) {
 
-    System.out.println("CONTROLLER HIT");
-    System.out.println("EMAIL = " + request.getTo());
-    System.out.println("STATUS = " + request.getStatus());
+        emailService.sendApplicationStatusEmail(
+                request
+        );
 
-    emailService.sendApplicationStatusEmail(
-            request
-    );
-
-    return new ApiResponse(
-            true,
-            "Application status email sent successfully"
-    );
-}
+        return new ApiResponse(
+                true,
+                "Application status email sent successfully"
+        );
+    }
 }

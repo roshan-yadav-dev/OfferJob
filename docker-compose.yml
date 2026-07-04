@@ -9,15 +9,17 @@ services:
         container_name: job-platform-ai-service
         environment:
             LOG_LEVEL: INFO
+            ENVIRONMENT: production
+            AI_SERVICE_INTERNAL_KEY: ${AI_SERVICE_INTERNAL_KEY}
             DEBUG: 'false'
             PORT: 8000
             HOST: 0.0.0.0
             MODEL_NAME: all-MiniLM-L6-v2
             MODEL_CACHE_DIR: /app/models
             PRELOAD_MODELS_ON_STARTUP: 'true'
-            CORS_ORIGINS: '["http://backend:5000", "http://frontend:3000", "http://localhost:3000", "http://localhost:5000"]'
-        ports:
-            - '8000:8000'
+            CORS_ORIGINS: '["http://backend:5000", "http://localhost:5000"]'
+        expose:
+            - '8000'
         volumes:
             - ai_models:/app/models
             - ai_logs:/app/logs
@@ -47,6 +49,7 @@ services:
             AI_SERVICE_TIMEOUT: 30000
             AI_SERVICE_MAX_RETRIES: 2
             AI_SERVICE_RETRY_DELAY: 1000
+            AI_SERVICE_INTERNAL_KEY: ${AI_SERVICE_INTERNAL_KEY}
             LOG_LEVEL: INFO
             BREVO_API_KEY: ${BREVO_API_KEY}
             MAIL_FROM: ${MAIL_FROM}

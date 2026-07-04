@@ -27,11 +27,11 @@ public class NotificationLogService {
         NotificationLog log =
                 new NotificationLog();
 
-        log.setRecipient(recipient);
+        log.setRecipient(maskRecipient(recipient));
 
-        log.setSubject(subject);
+        log.setSubject(redactText(subject));
 
-        log.setMessage(message);
+        log.setMessage(redactText(message));
 
         log.setType(type);
 
@@ -42,5 +42,29 @@ public class NotificationLogService {
         );
 
         repository.save(log);
+    }
+
+    private String maskRecipient(String recipient) {
+        if (recipient == null || recipient.isBlank()) {
+            return "";
+        }
+
+        String trimmed = recipient.trim();
+        int atIndex = trimmed.indexOf('@');
+
+        if (atIndex <= 0) {
+            return "[redacted]";
+        }
+
+        String domain = trimmed.substring(atIndex + 1);
+        return "***@" + domain;
+    }
+
+    private String redactText(String value) {
+        if (value == null || value.isBlank()) {
+            return "";
+        }
+
+        return "[redacted]";
     }
 }

@@ -10,9 +10,11 @@ import com.jobportal.notification_service.enums.NotificationState;
 import com.jobportal.notification_service.exception.EmailSendingException;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class EmailServiceImpl implements EmailService {
 
 private final NotificationLogService logService;
@@ -44,8 +46,7 @@ public void sendEmail(
 
     } catch (Exception ex) {
 
-        System.err.println("GENERIC EMAIL ERROR");
-        ex.printStackTrace();
+        log.warn("Generic email delivery failed");
 
         logService.saveLog(
                 request.getTo(),
@@ -108,8 +109,7 @@ public void sendApplicationStatusEmail(
 
     } catch (Exception ex) {
 
-        System.err.println("APPLICATION STATUS EMAIL ERROR");
-        ex.printStackTrace();
+        log.warn("Application status email delivery failed");
 
         logService.saveLog(
                 request.getTo(),

@@ -4,10 +4,12 @@ services:
 
         container_name: notification-service
 
-        ports:
-            - '8082:8082'
+        expose:
+            - '8082'
 
         environment:
+            SPRING_PROFILES_ACTIVE: production
             BREVO_API_KEY: ${BREVO_API_KEY}
             MAIL_FROM: ${MAIL_FROM}
             MONGODB_URI: ${MONGODB_URI}
+            NOTIFICATION_SERVICE_INTERNAL_KEY: ${NOTIFICATION_SERVICE_INTERNAL_KEY}

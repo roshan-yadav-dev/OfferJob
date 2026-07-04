@@ -9,6 +9,7 @@ const {
     getUsersByRole,
     updateUserActiveStatus,
 } = require('./admin.service');
+const { sendErrorResponse } = require('../../utils/appError');
 
 const getDashboardController = asyncHandler(async (req, res) => {
     const stats = await getDashboardStats();
@@ -41,19 +42,25 @@ const getJobsController = asyncHandler(async (req, res) => {
 
 const getJobByIdController = asyncHandler(async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-        return res.status(400).json({
-            success: false,
-            message: 'Invalid Job ID',
-        });
+        return sendErrorResponse(
+            res,
+            400,
+            'INVALID_JOB_ID',
+            'Invalid Job ID',
+            req.requestId,
+        );
     }
 
     const job = await getAdminJobById(req.params.id);
 
     if (!job) {
-        return res.status(404).json({
-            success: false,
-            message: 'Job not found',
-        });
+        return sendErrorResponse(
+            res,
+            404,
+            'JOB_NOT_FOUND',
+            'Job not found',
+            req.requestId,
+        );
     }
 
     res.status(200).json({
@@ -64,19 +71,25 @@ const getJobByIdController = asyncHandler(async (req, res) => {
 
 const updateJobStatusController = asyncHandler(async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-        return res.status(400).json({
-            success: false,
-            message: 'Invalid Job ID',
-        });
+        return sendErrorResponse(
+            res,
+            400,
+            'INVALID_JOB_ID',
+            'Invalid Job ID',
+            req.requestId,
+        );
     }
 
     const { status } = req.body;
 
     if (!status) {
-        return res.status(400).json({
-            success: false,
-            message: 'Status is required',
-        });
+        return sendErrorResponse(
+            res,
+            400,
+            'STATUS_REQUIRED',
+            'Status is required',
+            req.requestId,
+        );
     }
 
     try {
@@ -88,10 +101,13 @@ const updateJobStatusController = asyncHandler(async (req, res) => {
             job,
         });
     } catch (error) {
-        res.status(400).json({
-            success: false,
-            message: error.message,
-        });
+        sendErrorResponse(
+            res,
+            400,
+            'INVALID_JOB_STATUS',
+            error.message,
+            req.requestId,
+        );
     }
 });
 
@@ -107,19 +123,25 @@ const getRecruitersController = asyncHandler(async (req, res) => {
 
 const updateRecruiterStatusController = asyncHandler(async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-        return res.status(400).json({
-            success: false,
-            message: 'Invalid recruiter ID',
-        });
+        return sendErrorResponse(
+            res,
+            400,
+            'INVALID_RECRUITER_ID',
+            'Invalid recruiter ID',
+            req.requestId,
+        );
     }
 
     const { isActive } = req.body;
 
     if (typeof isActive !== 'boolean') {
-        return res.status(400).json({
-            success: false,
-            message: 'isActive must be a boolean',
-        });
+        return sendErrorResponse(
+            res,
+            400,
+            'INVALID_ACTIVE_STATUS',
+            'isActive must be a boolean',
+            req.requestId,
+        );
     }
 
     try {
@@ -135,10 +157,13 @@ const updateRecruiterStatusController = asyncHandler(async (req, res) => {
             recruiter,
         });
     } catch (error) {
-        res.status(404).json({
-            success: false,
-            message: error.message,
-        });
+        sendErrorResponse(
+            res,
+            404,
+            'RECRUITER_NOT_FOUND',
+            error.message,
+            req.requestId,
+        );
     }
 });
 
@@ -154,19 +179,25 @@ const getStudentsController = asyncHandler(async (req, res) => {
 
 const updateStudentStatusController = asyncHandler(async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-        return res.status(400).json({
-            success: false,
-            message: 'Invalid student ID',
-        });
+        return sendErrorResponse(
+            res,
+            400,
+            'INVALID_STUDENT_ID',
+            'Invalid student ID',
+            req.requestId,
+        );
     }
 
     const { isActive } = req.body;
 
     if (typeof isActive !== 'boolean') {
-        return res.status(400).json({
-            success: false,
-            message: 'isActive must be a boolean',
-        });
+        return sendErrorResponse(
+            res,
+            400,
+            'INVALID_ACTIVE_STATUS',
+            'isActive must be a boolean',
+            req.requestId,
+        );
     }
 
     try {
@@ -182,10 +213,13 @@ const updateStudentStatusController = asyncHandler(async (req, res) => {
             student,
         });
     } catch (error) {
-        res.status(404).json({
-            success: false,
-            message: error.message,
-        });
+        sendErrorResponse(
+            res,
+            404,
+            'STUDENT_NOT_FOUND',
+            error.message,
+            req.requestId,
+        );
     }
 });
 

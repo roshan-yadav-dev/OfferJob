@@ -106,9 +106,8 @@ def register_events(app: FastAPI) -> None:
             settings.APP_NAME,
             settings.APP_VERSION,
             extra={
-                "environment": "debug" if settings.DEBUG else "production",
+                "environment": settings.ENVIRONMENT,
                 "log_level": settings.LOG_LEVEL,
-                "model": settings.MODEL_NAME,
             }
         )
 
@@ -169,9 +168,7 @@ def create_app() -> FastAPI:
         """
         return {
             "service": settings.APP_NAME,
-            "version": settings.APP_VERSION,
             "status": "running",
-            "environment": "debug" if settings.DEBUG else "production"
         }
     
     logger.info("FastAPI application created and configured")

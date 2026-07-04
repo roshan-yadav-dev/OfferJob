@@ -1,0 +1,89 @@
+name: Release Validation
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  release-validation:
+    runs-on: ubuntu-latest
+    env:
+      NODE_ENV: test
+      MONGO_URI: mongodb://127.0.0.1:27017/offerjob_ci_placeholder
+      JWT_SECRET: ci-placeholder-jwt-secret
+      AI_SERVICE_INTERNAL_KEY: ci-placeholder-ai-key
+      NOTIFICATION_SERVICE_INTERNAL_KEY: ci-placeholder-notification-key
+      BREVO_API_KEY: ci-placeholder-brevo-key
+      MAIL_FROM: noreply@example.test
+      VITE_API_URL: http://localhost:5000/api
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Whitespace check
+        run: git diff --check HEAD
+
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Backend release verification
+        working-directory: backend
+        run: |
+          npm ci
+          npm run verify:release
+          npm test --if-present
+
+      - name: Frontend build and lint
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          npm run lint --if-present
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: AI service tests
+        working-directory: ai-layer
+        env:
+          AI_SERVICE_INTERNAL_KEY: ci-placeholder-ai-key
+          DEBUG: "true"
+          PRELOAD_MODELS_ON_STARTUP: "false"
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pytest
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Notification service tests
+        working-directory: Mircoservices/notification-service
+        run: |
+          ./mvnw test
+          ./mvnw package -DskipTests
+
+      - name: Documentation gate
+        run: |
+          test -f docs/PHASE_6_RELEASE_VERIFICATION_MATRIX.md
+          test -f docs/LOCAL_STAGING_SETUP.md
+          test -f docs/PHASE_6_SECURITY_REGRESSION_CHECKLIST.md
+          test -f docs/STAGING_TEST_DATA_SETUP.md
+          test -f docs/PHASE_6_SECURITY_REAUDIT_REPORT.md
+          test -f docs/PHASE_6_RELEASE_GATE_DECISION.md

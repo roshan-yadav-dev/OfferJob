@@ -31,6 +31,14 @@ if (!process.env.JWT_SECRET) {
     );
 }
 
+if (
+    nodeEnv === 'production' &&
+    (!process.env.AI_SERVICE_INTERNAL_KEY ||
+        !process.env.AI_SERVICE_INTERNAL_KEY.trim())
+) {
+    throw new Error('AI_SERVICE_INTERNAL_KEY is required in production');
+}
+
 const frontendUrl =
     process.env.FRONTEND_URL ||
     process.env.CORS_ORIGIN ||
@@ -69,6 +77,7 @@ module.exports = {
         process.env.AI_SERVICE_RETRY_DELAY || '1000',
         10,
     ),
+    AI_SERVICE_INTERNAL_KEY: process.env.AI_SERVICE_INTERNAL_KEY || '',
 
     // Logging
     LOG_LEVEL: process.env.LOG_LEVEL || 'INFO',

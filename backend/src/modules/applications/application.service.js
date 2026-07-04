@@ -5,6 +5,7 @@ const {
     extractResumeTextFromReference,
 } = require('../../services/resumeTextExtractor');
 const { matchResumeToJob } = require('../../services/aiMatchingService');
+const { createAppError } = require('../../utils/appError');
 
 
 const createApplication = async (applicationData, options = {}) => {
@@ -23,9 +24,24 @@ const createApplication = async (applicationData, options = {}) => {
     });
 
     if (existingApplication) {
-        const error = new Error('Already applied to this job');
-        error.statusCode = 400;
-        throw error;
+        throw createAppError(
+            'Already applied to this job',
+            409,
+            'APPLICATION_ALREADY_EXISTS',
+        );
+    }
+
+    const job = await Job.findOne({
+        _id: applicationData.job,
+        $or: [{ status: 'ACTIVE' }, { status: { $exists: false } }],
+    }).select('_id status');
+
+    if (!job) {
+        throw createAppError(
+            'Job not found or no longer accepting applications',
+            404,
+            'JOB_NOT_ACCEPTING_APPLICATIONS',
+        );
     }
 
     const application = await Application.create({

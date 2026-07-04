@@ -1,4 +1,5 @@
 const asyncHandler = require('../../utils/asyncHandler');
+const logger = require('../../config/logger');
 
 const {
     getRecruiterJobs,
@@ -53,17 +54,33 @@ const updateApplicationStatusController = asyncHandler(async (req, res) => {
         req.body.status,
     );
 
-    sendApplicationStatusNotification({
-        to: application.student.email,
-        studentName: application.student.name,
-        jobTitle: application.job.title,
-        status: application.status.toUpperCase(),
-        userId: application.student._id,
-    });
+    if (application.statusChange?.changed) {
+        sendApplicationStatusNotification({
+            to: application.student.email,
+            studentName: application.student.name,
+            jobTitle: application.job.title,
+            status: application.status.toUpperCase(),
+            userId: application.student._id,
+            applicationId: application._id,
+            previousStatus: application.statusChange.previousStatus,
+            requestId: req.requestId,
+        });
+    } else {
+        logger.info('Application status update was idempotent', {
+            event: 'application_status_idempotent',
+            request_id: req.requestId || null,
+            recruiter_id: req.user._id.toString(),
+            application_id: req.params.applicationId,
+            status: req.body.status,
+        });
+    }
 
     res.status(200).json({
         success: true,
-        message: 'Application status updated',
+        message: application.statusChange?.changed
+            ? 'Application status updated'
+            : 'Application status already up to date',
+        statusChange: application.statusChange,
         application,
     });
 });
@@ -82,23 +99,35 @@ const sendInterviewInviteController = asyncHandler(async (req, res) => {
         },
     );
 
-    dispatchEmail(() =>
-        sendInterviewInviteEmail({
-            userId: application.student._id,
-            email: application.student.email,
-            studentName: application.student.name,
-            jobTitle: application.job.title,
-            company: application.job.company,
-            interviewDate,
-            interviewTime,
-            interviewLocation,
-            notes,
-        }),
-    );
+    if (application.interviewInvitation?.changed) {
+        dispatchEmail(() =>
+            sendInterviewInviteEmail({
+                userId: application.student._id,
+                email: application.student.email,
+                studentName: application.student.name,
+                jobTitle: application.job.title,
+                company: application.job.company,
+                interviewDate,
+                interviewTime,
+                interviewLocation,
+                notes,
+            }),
+        );
+    } else {
+        logger.info('Interview invitation was idempotent', {
+            event: 'interview_invitation_idempotent',
+            request_id: req.requestId || null,
+            recruiter_id: req.user._id.toString(),
+            application_id: req.params.applicationId,
+        });
+    }
 
     res.status(200).json({
         success: true,
-        message: 'Interview invitation sent',
+        message: application.interviewInvitation?.changed
+            ? 'Interview invitation sent'
+            : 'Interview invitation already up to date',
+        interviewInvitation: application.interviewInvitation,
         application,
     });
 });

@@ -1,4 +1,5 @@
 import numpy as np
+import importlib
 import pytest
 from fastapi.testclient import TestClient
 
@@ -85,8 +86,16 @@ def fake_sentence_transformer(monkeypatch):
 
 
 @pytest.fixture
-def client(fake_sentence_transformer):
-    from app.main import create_app
+def client(fake_sentence_transformer, monkeypatch):
+    monkeypatch.setenv("AI_SERVICE_INTERNAL_KEY", "test-ai-key")
+    monkeypatch.setenv("DEBUG", "true")
 
-    with TestClient(create_app()) as test_client:
+    from app.core.config import reset_settings_cache
+
+    reset_settings_cache()
+    import app.main as main_module
+
+    main_module = importlib.reload(main_module)
+    with TestClient(main_module.create_app()) as test_client:
+        test_client.headers.update({"X-Internal-Service-Key": "test-ai-key"})
         yield test_client

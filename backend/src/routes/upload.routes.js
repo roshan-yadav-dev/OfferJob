@@ -3,6 +3,7 @@ const express = require('express');
 
 const upload = require('../middleware/uploadMiddleware');
 const protect = require('../middleware/authMiddleware');
+const { resumeUploadRateLimiter } = require('../middleware/rateLimiters');
 const User = require('../modules/users/user.model');
 const { uploadResume } = require('../services/resumeUploadService');
 const { validateResumeUrl } = require('../services/resumeTextExtractor');
@@ -22,75 +23,84 @@ function isValidPdfBuffer(buffer) {
 }
 
 // Resume Upload Route
-router.post('/resume', protect, upload.single('resume'), async (req, res) => {
-    try {
-        if (!req.file) {
-            return res.status(400).json({
-                success: false,
-                message: 'No file uploaded',
-            });
-        }
+router.post(
+    '/resume',
+    protect,
+    resumeUploadRateLimiter,
+    upload.single('resume'),
+    async (req, res) => {
+        try {
+            if (!req.file) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'No file uploaded',
+                });
+            }
 
-        const originalName = req.file.originalname || '';
-        const extension = path.extname(originalName).toLowerCase();
+            const originalName = req.file.originalname || '';
+            const extension = path.extname(originalName).toLowerCase();
 
-        if (extension !== '.pdf') {
-            return res.status(400).json({
-                success: false,
-                message: 'Uploaded file must use a .pdf extension',
-            });
-        }
+            if (extension !== '.pdf') {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Uploaded file must use a .pdf extension',
+                });
+            }
 
-        if (!isValidPdfBuffer(req.file.buffer)) {
-            return res.status(400).json({
-                success: false,
-                message: 'Uploaded file is not a valid PDF',
-            });
-        }
+            if (!isValidPdfBuffer(req.file.buffer)) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Uploaded file is not a valid PDF',
+                });
+            }
 
-        // Upload resume to Cloudinary
-        const uploadResult = await uploadResume(
-            req.file.buffer,
-            req.file.originalname,
-        );
+            // Upload resume to Cloudinary
+            const uploadResult = await uploadResume(
+                req.file.buffer,
+                req.file.originalname,
+            );
 
-        const validatedResumeUrl = await validateResumeUrl(uploadResult.secure_url);
-        if (!validatedResumeUrl) {
-            return res.status(500).json({
-                success: false,
-                message: 'Resume upload completed but the resulting URL is not trusted',
-            });
-        }
+            const validatedResumeUrl = await validateResumeUrl(
+                uploadResult.secure_url,
+            );
+            if (!validatedResumeUrl) {
+                return res.status(500).json({
+                    success: false,
+                    message:
+                        'Resume upload completed but the resulting URL is not trusted',
+                });
+            }
 
-        // Persist resumeUrl and resumePublicId to authenticated user's document
-        const user = await User.findByIdAndUpdate(
-            req.user._id,
-            {
+            // Persist resumeUrl and resumePublicId to authenticated user's document
+            const user = await User.findByIdAndUpdate(
+                req.user._id,
+                {
+                    resumeUrl: validatedResumeUrl,
+                    resumePublicId: uploadResult.public_id,
+                },
+                { new: true, runValidators: true },
+            );
+
+            if (!user) {
+                return res.status(404).json({
+                    success: false,
+                    message: 'User not found',
+                });
+            }
+
+            res.status(200).json({
+                success: true,
+                message: 'Resume uploaded successfully',
                 resumeUrl: validatedResumeUrl,
                 resumePublicId: uploadResult.public_id,
-            },
-            { new: true, runValidators: true },
-        );
-
-        if (!user) {
-            return res.status(404).json({
+            });
+        } catch (error) {
+            res.status(500).json({
                 success: false,
-                message: 'User not found',
+                message: 'Resume upload failed',
             });
         }
-
-        res.status(200).json({
-            success: true,
-            message: 'Resume uploaded successfully',
-            resumeUrl: validatedResumeUrl,
-            resumePublicId: uploadResult.public_id,
-        });
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: error.message,
-        });
-    }
-});
+    },
+);
 
 module.exports = router;

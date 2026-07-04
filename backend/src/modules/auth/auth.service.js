@@ -1,6 +1,12 @@
 const User = require('../users/user.model');
 const crypto = require('crypto');
 
+function createAuthError(message, statusCode = 401) {
+    const error = new Error(message);
+    error.statusCode = statusCode;
+    return error;
+}
+
 // Register User
 const registerUser = async (userData) => {
     const existingUser = await User.findOne({
@@ -26,41 +32,34 @@ const registerUser = async (userData) => {
 // Login User
 // Login User
 const loginUser = async (email, password) => {
-    // Super Admin Login
-    if (email === process.env.ADMIN_EMAIL) {
-        if (password !== process.env.ADMIN_PASSWORD) {
-            throw new Error('Invalid credentials');
-        }
-
-        return {
-            _id: 'admin',
-            name: 'Administrator',
-            email: process.env.ADMIN_EMAIL,
-            role: 'admin',
-            isActive: true,
-        };
+    if (typeof email !== 'string' || typeof password !== 'string') {
+        throw createAuthError('Invalid credentials');
     }
 
     // Normal User Login
     const user = await User.findOne({ email });
 
     if (!user) {
-        throw new Error('Invalid credentials');
+        throw createAuthError('Invalid credentials');
     }
 
     const isMatch = await user.comparePassword(password);
 
     if (!isMatch) {
-        throw new Error('Invalid credentials');
+        throw createAuthError('Invalid credentials');
     }
 
     if (user.isActive === false) {
-        throw new Error('Your account has been suspended. Contact support.');
+        throw createAuthError('Account is not active', 403);
     }
 
     return user;
 };
 const requestPasswordReset = async (email) => {
+    if (typeof email !== 'string') {
+        return null;
+    }
+
     const user = await User.findOne({ email });
 
     if (!user) {
@@ -81,6 +80,10 @@ const requestPasswordReset = async (email) => {
 };
 
 const resetPassword = async (token, newPassword) => {
+    if (typeof token !== 'string' || typeof newPassword !== 'string') {
+        throw createAuthError('Invalid or expired reset token', 400);
+    }
+
     const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
 
     const user = await User.findOne({
@@ -89,7 +92,7 @@ const resetPassword = async (token, newPassword) => {
     });
 
     if (!user) {
-        throw new Error('Invalid or expired reset token');
+        throw createAuthError('Invalid or expired reset token', 400);
     }
 
     user.password = newPassword;

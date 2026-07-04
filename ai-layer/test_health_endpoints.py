@@ -18,4 +18,5 @@ def test_readiness_probe_keeps_return_shape(client):
     payload = response.json()
 
     assert payload["ready"] is True
-    assert "dependencies" in payload
+    assert payload["status"] == "OK"
+    assert "dependencies" not in payload

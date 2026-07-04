@@ -55,7 +55,6 @@ async def health_check() -> Dict[str, Any]:
     return {
         "status": "OK",
         "service": settings.APP_NAME,
-        "version": settings.APP_VERSION,
     }
 
 
@@ -123,11 +122,8 @@ async def readiness_probe() -> Dict[str, Any]:
     
     return {
         "ready": True,
-        "status": "Service ready to accept requests",
-        "dependencies": {
-            "database": "not_configured",
-            "cache": "not_configured"
-        }
+        "status": "OK",
+        "service": settings.APP_NAME,
     }
 
 

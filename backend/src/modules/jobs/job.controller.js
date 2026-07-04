@@ -4,14 +4,18 @@ const asyncHandler = require('../../utils/asyncHandler');
 const User = require('../users/user.model');
 
 const { createJob, getAllJobs, getJobById } = require('./job.service');
+const { sendErrorResponse } = require('../../utils/appError');
 
 // Create Job
 const createJobController = asyncHandler(async (req, res) => {
     if (req.user.isActive === false) {
-        return res.status(403).json({
-            success: false,
-            message: 'Your account is suspended. Contact support.',
-        });
+        return sendErrorResponse(
+            res,
+            403,
+            'ACCOUNT_INACTIVE',
+            'Your account is suspended. Contact support.',
+            req.requestId,
+        );
     }
 
     const recruiter = await User.findById(req.user._id);

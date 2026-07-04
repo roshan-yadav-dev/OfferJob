@@ -80,9 +80,10 @@ def test_ai_health_endpoint_reports_loaded_model(client):
     assert response.status_code == 200
     payload = response.json()
 
-    assert payload["status"] == "healthy"
-    assert payload["models_loaded"] is True
-    assert payload["ready_for_matching"] is True
+    assert payload["status"] == "OK"
+    assert payload["service"] == "Smart AI Matching Service"
+    assert "models_loaded" not in payload
+    assert "ready_for_matching" not in payload
 
 
 def test_models_endpoint_returns_sentence_transformer_details(client):
