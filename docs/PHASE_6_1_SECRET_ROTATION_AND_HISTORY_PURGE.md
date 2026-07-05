@@ -49,3 +49,21 @@ If targeted replacement terms must be verified, search only provider-issued iden
 ## Release Gate
 
 The platform remains `NOT APPROVED FOR API FREEZE`. F-01 is not closed by code changes alone; it requires completed provider credential rotation and verified history purge.
+
+## Final Verification Result
+
+### Historical audit finding
+A non-standard filename previously contained a diff with secrets.
+
+### Current verified state
+- Credentials rotated.
+- Public GitHub history rewritten and force-pushed.
+- Unsafe tag `v1.0.0` deleted.
+- Obsolete agent branches are absent.
+- Fresh public clone scanned with Gitleaks built-in rules: **no leaks found**.
+- Known leaked environment files are absent from all reachable Git history.
+
+### F-01 Status
+**VERIFIED FIXED**
+
+The historical credential exposure has been remediated through credential rotation and Git-history rewrite. Any old local clones, forks, CI caches, or downloaded archives created before the rewrite may still retain old history and should not be treated as trusted sources.

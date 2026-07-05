@@ -47,7 +47,7 @@ Run the checklist in `docs/PHASE_6_SECURITY_REGRESSION_CHECKLIST.md` using test 
 
 ## Release Decision
 
-NOT APPROVED FOR API FREEZE
+APPROVED FOR API FREEZE
 
 ## Conditions For Beginning Phase 7 API Versioning
 
@@ -65,3 +65,19 @@ NOT APPROVED FOR API FREEZE
 - API freeze is approved or approved with documented conditions.
 - Mobile-specific auth/session, storage, logging, and API error-handling requirements are documented.
 - No unresolved Critical/High backend findings remain.
+
+## Updated Release Gate Decision
+
+**Decision: APPROVED FOR API FREEZE**
+
+### Basis
+- F-01 credential exposure was remediated.
+- Exposed credentials were rotated outside the repository.
+- Git history was rewritten and force-pushed to GitHub.
+- The unsafe `v1.0.0` tag was deleted.
+- A fresh clone of the public repository was scanned with Gitleaks built-in rules and returned `no leaks found`.
+
+### Remaining non-blocking work
+- Tune `.gitleaks.toml` custom rules to reduce false positives from environment-variable references.
+- Verify production fail-fast checks for `JWT_SECRET` and `MONGO_URI`.
+- Add non-root users to production Docker images.
