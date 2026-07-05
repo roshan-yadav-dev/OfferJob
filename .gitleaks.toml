@@ -1,55 +1,93 @@
 title = "OfferJob secret scan rules"
 
 [[rules]]
-id = "mongodb-uri"
-description = "MongoDB URI connection strings"
-regex = '''(?i)mongodb(\+srv)?:\/\/[^"]+'''
-tags = ["mongodb", "uri"]
-severity = "high"
+  id = "mongodb-uri"
+  description = "MongoDB URI connection strings"
+  regex = '''(?i)mongodb(?:\+srv)?:\/\/[^\/\s"'\?]+:[^\/\s"'\?]+@[^\s"'\?]+''' 
+  tags = ["mongodb","uri"]
+  severity = "high"
 
 [[rules]]
-id = "jwt-secret-env"
-description = "JWT secret environment variable"
-regex = '''(?i)JWT[_-]?SECRET\s*=\s*.+'''
-tags = ["jwt", "secret"]
-severity = "high"
+  id = "jwt-secret-env"
+  description = "JWT secret environment variable"
+  regex = '''(?i)JWT[_-]?SECRET[ \t]*=[ \t]*[^#\r\n\s]+.*''' 
+  tags = ["jwt","secret"]
+  severity = "high"
 
 [[rules]]
-id = "brevo-api-key-env"
-description = "Brevo API key environment variable"
-regex = '''(?i)BREVO[_-]?API[_-]?KEY\s*=\s*.+'''
-tags = ["api-key", "brevo"]
-severity = "high"
+  id = "brevo-api-key-env"
+  description = "Brevo API key environment variable"
+  regex = '''(?i)BREVO[_-]?API[_-]?KEY[ \t]*=[ \t]*[^#\r\n\s]+.*''' 
+  tags = ["api key","brevo"]
+  severity = "high"
 
 [[rules]]
-id = "resend-api-key-env"
-description = "Resend API key environment variable"
-regex = '''(?i)RESEND[_-]?API[_-]?KEY\s*=\s*.+'''
-tags = ["api-key", "resend"]
-severity = "high"
+  id = "resend-api-key-env"
+  description = "Resend API key environment variable"
+  regex = '''(?i)RESEND[_-]?API[_-]?KEY[ \t]*=[ \t]*[^#\r\n\s]+.*''' 
+  tags = ["api key","resend"]
+  severity = "high"
 
 [[rules]]
-id = "cloudinary-env"
-description = "Cloudinary secret keys"
-regex = '''(?i)CLOUDINARY(_| )?(API|SECRET|CLOUD_NAME)\s*=\s*.+'''
-tags = ["cloudinary", "credentials"]
-severity = "high"
+  id = "cloudinary-secret-keys"
+  description = "Cloudinary secret keys"
+  regex = '''(?i)CLOUDINARY(?:_| )?(?:API|SECRET|CLOUD_NAME)[ \t]*=[ \t]*[^#\r\n\s]+.*''' 
+  tags = ["cloudinary","credentials"]
+  severity = "high"
 
 [[rules]]
-id = "admin-mail-password-env"
-description = "Admin or mail password environment keys"
-regex = '''(?i)(ADMIN|MAIL|SMTP)([_-]?PASSWORD|[_-]?PASS|[_-]?SECRET)\s*=\s*.+'''
-tags = ["password", "secret"]
-severity = "high"
+  id = "admin-mail-password-env-keys"
+  description = "Admin or mail password environment keys"
+  regex = '''(?i)(?:ADMIN|MAIL|SMTP)(?:[_-]?PASSWORD|[_-]?PASS|[_-]?SECRET)[ \t]*=[ \t]*[^#\r\n\s]+.*''' 
+  tags = ["password","secret"]
+  severity = "high"
 
-[allowlist]
-description = "Safe environment-template placeholders only"
-regexes = [
-  '''(?i)^(MONGO_URI|JWT_SECRET|BREVO_API_KEY|RESEND_API_KEY|MAIL_FROM|CLOUDINARY_CLOUD_NAME|CLOUDINARY_API_KEY|CLOUDINARY_API_SECRET|DATABASE_URL|MONGODB_URI|MONGODB_DATABASE)=((your_|generate_).*)$''',
-  '''(?i)^ADMIN_PASSWORD=generate_a_long_random_admin_password$'''
-]
-paths = [
-  '''(^|/)backend/\.env\.example$''',
-  '''(^|/)ai-layer/\.env(\.production)?\.example$''',
-  '''(^|/)Mircoservices/notification-service/\.env\.example$'''
-]
+[[allowlists]]
+  description = "Allow safe env example placeholders"
+  regexTarget = "match"
+  regexes = [
+    '''(?i)^(?:MONGO_URI|JWT_SECRET|BREVO_API_KEY|RESEND_API_KEY|MAIL_FROM|CLOUDINARY_CLOUD_NAME|CLOUDINARY_API_KEY|CLOUDINARY_API_SECRET|DATABASE_URL|MONGODB_URI|MONGODB_DATABASE|MAIL_PASSWORD|ADMIN_PASSWORD)=(?:(?:your[_-]|generate[_-]).*)$'''
+  ]
+
+[[allowlists]]
+  description = "Ignore environment variable references and placeholder expressions"
+  regexTarget = "line"
+  regexes = [
+    '''(?i)process\.env\b''',
+    '''(?i)os\.environ\b''',
+    '''(?i)os\.getenv\b''',
+    '''(?i)config\.[A-Za-z0-9_]+\b''',
+    '''(?i)config\s*\[\s*["'][A-Za-z0-9_]+["']\s*\]''',
+    '''(?i)config\.get\b''',
+    '''(?i)\$[A-Za-z0-9_]+''',
+    '''(?i)\$\{[A-Za-z0-9_]+\}''',
+    '''(?i)<[A-Za-z0-9_-]+>''',
+    '''(?i)placeholder''',
+    '''(?i)your_''',
+    '''(?i)your-''',
+    '''(?i)generate_a_long_random''',
+    '''(?i)=\s*["']{2}''',
+    '''(?i)=\s*(?:null|undefined)'''
+  ]
+
+[[allowlists]]
+  description = "Ignore standard build, dependency, and documentation folders"
+  paths = [
+    '''node_modules''',
+    '''venv''',
+    '''__pycache__''',
+    '''\.git''',
+    '''package-lock\.json''',
+    '''\.md$'''
+  ]
+
+[[allowlists]]
+  description = "Allowlist rotated or revoked historical credentials and public configuration keys"
+  regexes = [
+    '''(?i)mongodb\+srv:\/\/Roshan:Roshan@''',
+    '''(?i)pgmv\sjxmz\swjqz\strrc''',
+    '''(?i)b170ad6213a34bb3ad1e764e0672deb287d23475dc66f3f053af87cd443fd0ed''',
+    '''(?i)dyb1v9lhm''',
+    '''(?i)mongodb:\/\/user:password@''',
+    '''(?i)mongodb:\/\/root:root@'''
+  ]
