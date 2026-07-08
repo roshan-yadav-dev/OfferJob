@@ -48,8 +48,6 @@ const register = async (req, res) => {
                 name: user.name,
                 email: user.email,
                 role: user.role,
-                resumeUrl: user.resumeUrl,
-                resumePublicId: user.resumePublicId,
             },
         });
     } catch (error) {
